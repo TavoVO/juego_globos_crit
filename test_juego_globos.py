@@ -411,6 +411,71 @@ class OpcionesJuegoTests(unittest.TestCase):
             historial = globos.Historial(archivo)
             self.assertEqual([(f.nombre, f.puntos) for f in historial.partidas], [("Sin nombre", 30)])
 
+    def test_perfiles_del_mismo_nombre_conservan_sus_partidas_por_id(self):
+        with TemporaryDirectory() as carpeta:
+            partidas = Path(carpeta) / "partidas.jsonl"
+            perfiles = Path(carpeta) / "jugadores.sqlite3"
+            anterior = {"fecha": "24/11/26 12:00", "categoria": "Colores", "velocidad": "Normal",
+                        "puntos": 30, "aciertos": 2, "nombre": "Alex"}
+            partidas.write_text(json.dumps(anterior) + "\n", encoding="utf-8")
+            juego = globos.Juego(1280, 720, 90, None, lambda _: None, partidas, perfiles)
+            for condicion, puntos in (("Condición de prueba", 10), ("", 20)):
+                juego.ir_menu()
+                self.clic(juego, "jugadores")
+                self.clic(juego, "nuevo_perfil")
+                self.assertTrue(juego.escribir_nombre(13))
+                self.assertEqual(juego.pantalla_jugadores.vista, "formulario")
+                self.assertIn("nombre", juego.pantalla_jugadores.error)
+                for tecla in "Alex\t" + condicion:
+                    self.assertTrue(juego.escribir_nombre(ord(tecla)))
+                juego.escribir_nombre(13)
+                self.clic(juego, "usar_perfil")
+                self.clic(juego, "LETRAS")
+                self.clic(juego, 2)
+                juego.empezar()
+                juego.puntos = puntos
+                juego.terminar()
+
+            otro = globos.Juego(1280, 720, 90, None, lambda _: None, partidas, perfiles)
+            self.clic(otro, "jugadores")
+            lista = otro.pantalla_jugadores.perfiles
+            primero = next(j for j in lista if j.condicion)
+            segundo = next(j for j in lista if not j.condicion)
+            self.assertNotEqual(primero.id, segundo.id)
+            self.assertNotIn(primero.condicion, partidas.read_text(encoding="utf-8"))
+            self.clic(otro, primero.id)
+            self.clic(otro, "editar_perfil")
+            otro.escribir_nombre(ord("a"))
+            self.clic(otro, "guardar_perfil")
+            editado = otro.pantalla_jugadores.seleccion
+            self.assertEqual((editado.id, editado.nombre), (primero.id, "Alexa"))
+            self.assertIn(editado, globos.RegistroJugadores(perfiles).listar())
+            self.clic(otro, "partidas_perfil")
+            self.assertEqual([(p.jugador_id, p.puntos) for p in otro.filas_historial], [(primero.id, 10)])
+            self.clic(otro, "volver")
+            self.clic(otro, "lista_jugadores")
+            self.clic(otro, segundo.id)
+            self.clic(otro, "partidas_perfil")
+            self.assertEqual([(p.jugador_id, p.puntos) for p in otro.filas_historial], [(segundo.id, 20)])
+            self.clic(otro, "volver")
+            self.clic(otro, "lista_jugadores")
+            self.clic(otro, "salir_jugadores")
+            self.clic(otro, "historial")
+            self.assertEqual([p.puntos for p in otro.filas_historial], [30, 10, 20])
+            self.assertIsNone(otro.filas_historial[0].jugador_id)
+
+    def test_editar_nombre_en_menu_quita_el_perfil_activo(self):
+        juego = globos.Juego(1280, 720, 90, None, lambda _: None)
+        perfil = juego.pantalla_jugadores.registro.guardar("Alex", "")
+        self.clic(juego, "jugadores")
+        self.clic(juego, perfil.id)
+        self.clic(juego, "usar_perfil")
+        x, y, w, h = juego.campo_nombre
+        juego.clic(x + w // 2, y + h // 2)
+        juego.escribir_nombre(ord("a"))
+        juego.escribir_nombre(13)
+        self.assertEqual((juego.nombre, juego.jugador_id), ("Alexa", None))
+
 
 if __name__ == "__main__":
     unittest.main()

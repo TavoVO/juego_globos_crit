@@ -130,6 +130,20 @@ class MarcaTiempo:
 
 
 # ----------------------------------------------------------------------------
+# Entrada de texto
+# ----------------------------------------------------------------------------
+def editar_texto(texto, tecla, limite, signos=" -'"):
+    if tecla in (8, 127):
+        return texto[:-1]
+    # Esta franja admite letras latinas y descarta códigos de flechas o funciones.
+    if 32 <= tecla <= 0x24F and len(texto) < limite:
+        caracter = chr(tecla)
+        if caracter.isalnum() or caracter in signos:
+            return texto + caracter
+    return texto
+
+
+# ----------------------------------------------------------------------------
 # Cámara
 # ----------------------------------------------------------------------------
 def abrir_camara(indice=0, ancho=1280, alto=720):

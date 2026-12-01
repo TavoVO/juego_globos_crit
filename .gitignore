@@ -7,3 +7,4 @@ instalacion_log.txt
 juego_log.txt
 modelos/*.task
 historial_puntuaciones.jsonl
+jugadores.sqlite3*

@@ -49,6 +49,8 @@ import numpy as np
 
 import graficos as G
 import utilidades as U
+from jugadores import MAX_NOMBRE, RegistroJugadores
+from pantalla_jugadores import PantallaJugadores
 from puntuaciones import Historial, Puntuacion, SIN_NOMBRE
 
 VENTANA = "Atrapa Globos - CRIT"
@@ -68,7 +70,6 @@ VELOCIDADES = {"Lenta": 0.6, "Normal": 1.0, "Rápida": 1.6}
 VISTAS = ("Cámara", "Fondo")
 FONDO_PARQUE = Path(__file__).resolve().parent / "recursos" / "parque.jpg"
 FILAS_HISTORIAL = 7
-MAX_NOMBRE = 30
 
 FELICITACIONES = ["¡Muy bien!", "¡Excelente!", "¡Genial!", "¡Lo lograste!", "¡Bravo!"]
 
@@ -300,7 +301,7 @@ def arco(img, centro, radio, fraccion, color, grosor, fondo=(60, 60, 60)):
 # Juego
 # ----------------------------------------------------------------------------
 class Juego:
-    def __init__(self, w, h, duracion, n_globos, sonido, archivo_historial=None):
+    def __init__(self, w, h, duracion, n_globos, sonido, archivo_historial=None, archivo_jugadores=None):
         self.w, self.h = w, h
         self.S = S = min(h / 720, w / 1280)   # escala para cualquier resolución
         self.duracion, self.n_globos = duracion, n_globos
@@ -309,7 +310,9 @@ class Juego:
         self.sonido = sonido
         self.efectos = Efectos(S)
         self.historial = Historial(archivo_historial)
+        self.pantalla_jugadores = PantallaJugadores(w, h, S, RegistroJugadores(archivo_jugadores))
         self.nombre = ""
+        self.jugador_id = None
         self.borrador_nombre = None
         self.velocidad = "Normal"
         self.vista = "Cámara"
@@ -339,6 +342,7 @@ class Juego:
                 self.ajustes[opcion] = (x, int(y * S), int(128 * S), int(47 * S))
         self.campo_nombre = (x0 + int(144 * S), int(572 * S), int(408 * S), int(47 * S))
         self.acceso_historial = (x0, int(640 * S), int(234 * S), int(52 * S))
+        self.acceso_jugadores = (x0 + int(252 * S), int(640 * S), int(195 * S), int(52 * S))
         self.rect_camara = (w - int(368 * S), h - int(220 * S), int(350 * S), int(202 * S))
         # botones de la pantalla final
         bw, bh, espacio = int(190 * S), int(62 * S), int(13 * S)
@@ -407,6 +411,7 @@ class Juego:
             self.historial.agregar(Puntuacion(
                 fecha=datetime.now().strftime("%d/%m/%y %H:%M"), categoria=self.modo.capitalize(),
                 velocidad=self.velocidad, puntos=self.puntos, aciertos=self.aciertos, nombre=self.nombre or SIN_NOMBRE,
+                jugador_id=self.jugador_id,
             ))
         self.estado = "fin"
         self.dwell_ui = {}
@@ -438,7 +443,10 @@ class Juego:
 
     def botones_visibles(self):
         if self.estado == "menu":
-            return {**self.tarjetas, **self.ajustes, "historial": self.acceso_historial}
+            return {**self.tarjetas, **self.ajustes, "historial": self.acceso_historial,
+                    "jugadores": self.acceso_jugadores}
+        if self.estado == "jugadores":
+            return self.pantalla_jugadores.botones()
         if self.estado == "cantidad":
             return {**self.tarjetas_cantidad, "menu": self.volver_cantidad}
         if self.estado == "fin":
@@ -453,7 +461,16 @@ class Juego:
         return self.controles
 
     def paginas_historial(self):
-        return max(1, math.ceil(len(self.historial.partidas) / FILAS_HISTORIAL))
+        return max(1, math.ceil(len(self.filas_historial) / FILAS_HISTORIAL))
+
+    def abrir_historial(self, jugador=None):
+        self.regreso_historial = self.estado
+        self.pagina_historial = 0
+        self.jugador_historial = jugador
+        self.filas_historial = self.historial.partidas if jugador is None else [
+            partida for partida in self.historial.partidas if partida.jugador_id == jugador.id
+        ]
+        self.estado = "historial"
 
     @staticmethod
     def dentro(posicion, rect):
@@ -462,7 +479,21 @@ class Juego:
 
     def activar_boton(self, clave):
         self.dwell_ui = {}
-        if clave in self.tarjetas:
+        if self.estado == "jugadores":
+            pantalla = self.pantalla_jugadores
+            if clave == "usar_perfil":
+                self.nombre = pantalla.seleccion.nombre
+                self.jugador_id = pantalla.seleccion.id
+                self.ir_menu()
+            elif clave == "partidas_perfil":
+                self.abrir_historial(pantalla.seleccion)
+            elif clave == "salir_jugadores":
+                self.ir_menu()
+            else:
+                guardado = pantalla.activar(clave)
+                if guardado and guardado.id == self.jugador_id:
+                    self.nombre = guardado.nombre
+        elif clave in self.tarjetas:
             self.modo_elegido = clave
             self.estado = "cantidad"
         elif self.estado == "cantidad" and clave in self.tarjetas_cantidad:
@@ -479,10 +510,11 @@ class Juego:
             self.iniciar_cuenta(self.modo)
         elif clave == "menu":
             self.ir_menu()
+        elif clave == "jugadores":
+            self.pantalla_jugadores.abrir()
+            self.estado = "jugadores"
         elif clave == "historial":
-            self.regreso_historial = self.estado
-            self.pagina_historial = 0
-            self.estado = "historial"
+            self.abrir_historial()
         elif clave == "volver":
             self.estado = self.regreso_historial
         elif clave == "anterior":
@@ -493,6 +525,8 @@ class Juego:
         self.bloqueo_controles = True
 
     def clic(self, x, y):
+        if self.estado == "jugadores" and self.pantalla_jugadores.enfocar(x, y):
+            return
         if self.estado == "menu":
             if self.dentro((x, y), self.campo_nombre):
                 if self.borrador_nombre is None:
@@ -507,25 +541,33 @@ class Juego:
 
     def confirmar_nombre(self):
         if self.borrador_nombre is not None:
-            self.nombre = " ".join(self.borrador_nombre.split())
+            nombre = " ".join(self.borrador_nombre.split())
+            if nombre != self.nombre:
+                self.jugador_id = None
+            self.nombre = nombre
             self.borrador_nombre = None
 
     def escribir_nombre(self, tecla):
-        """Mientras se edita el nombre, las letras no activan atajos del juego."""
+        """Procesa las teclas de las fichas y los campos de nombre."""
+        if self.estado == "jugadores":
+            pantalla = self.pantalla_jugadores
+            if tecla == ord("q") and pantalla.vista != "formulario":
+                return False
+            clave = pantalla.escribir(tecla)
+            if clave:
+                self.activar_boton(clave)
+            return True
+        if self.estado == "historial" and tecla == 27:
+            self.activar_boton("volver")
+            return True
         if self.borrador_nombre is None:
             return False
         if tecla in (10, 13):
             self.confirmar_nombre()
         elif tecla == 27:
             self.borrador_nombre = None
-        elif tecla in (8, 127):
-            self.borrador_nombre = self.borrador_nombre[:-1]
-        elif 32 <= tecla <= 0x24F and len(self.borrador_nombre) < MAX_NOMBRE:
-            # Los backends nativos devuelven códigos distintos para teclas especiales.
-            # Esta franja cubre letras latinas y evita interpretar flechas como texto.
-            caracter = chr(tecla)
-            if caracter.isalnum() or caracter in " -'":
-                self.borrador_nombre += caracter
+        else:
+            self.borrador_nombre = U.editar_texto(self.borrador_nombre, tecla, MAX_NOMBRE)
         return True
 
     def sobre_controles(self, posicion):
@@ -566,7 +608,7 @@ class Juego:
             elif self.pinzas_listas.pop(c.identidad, None) is not None:
                 nuevas_pinzas.append(c)
 
-        if self.borrador_nombre is not None:
+        if self.borrador_nombre is not None or (self.estado == "jugadores" and self.pantalla_jugadores.vista == "formulario"):
             return
         botones = self.botones_visibles()
         if self.bloqueo_controles:
@@ -576,7 +618,7 @@ class Juego:
                 if self.hover(clave, rect, cursores, dt):
                     self.activar_boton(clave)
                     return
-        if self.estado in ("pausa", "historial"):
+        if self.estado in ("pausa", "historial", "jugadores"):
             return
         self.t_animacion += dt
         t = self.t_animacion
@@ -687,8 +729,11 @@ class Juego:
         t = self.t_animacion
         ahora = self.t_pausa if self.estado == "pausa" else time.monotonic()
 
-        if self.estado == "historial":
-            self.dibujar_historial(img)
+        if self.estado in ("historial", "jugadores"):
+            if self.estado == "jugadores":
+                self.pantalla_jugadores.dibujar(img, self.dibujar_boton, self.dibujar_progreso)
+            else:
+                self.dibujar_historial(img)
             for c in cursores:
                 dibujar_cursor(img, c.posicion, t, S, activo=c.pinza)
             return
@@ -866,8 +911,10 @@ class Juego:
             self.dibujar_boton(img, opcion, rect, opcion, (14, 112, 119) if activo else (38, 62, 105), activo)
         self.dibujar_campo_nombre(img)
         self.dibujar_boton(img, "historial", self.acceso_historial, "Ver historial")
-        ayuda = "Enter guarda / Esc cancela" if self.borrador_nombre is not None else "Elige un juego con el dedo o haz clic"
-        G.pegar_izq(img, G.sprite_texto(ayuda, int(20 * S), borde=2), x0 + int(260 * S), int(666 * S))
+        self.dibujar_boton(img, "jugadores", self.acceso_jugadores, "Jugadores")
+        etiqueta = "Enter guarda / Esc cancela" if self.borrador_nombre is not None else self.jugador_id
+        if etiqueta:
+            G.pegar_izq(img, G.sprite_texto(etiqueta, int(20 * S), borde=2), x0 + int(576 * S), int(595 * S))
 
     def dibujar_campo_nombre(self, img):
         x, y, w, h = self.campo_nombre
@@ -954,11 +1001,15 @@ class Juego:
         panel = G.sprite_panel(ancho, alto, (21, 32, 55), 255, int(24 * S), (176, 202, 235), 3)
         G.pegar(img, panel, x0, y0)
         G.pegar_centro(img, G.sprite_texto("Historial de puntuaciones", int(40 * S)), cx, y0 + int(58 * S))
-        if self.historial.partidas:
+        if self.jugador_historial:
+            jugador = self.jugador_historial
+            etiqueta = G.texto_recortado(f"{jugador.nombre}  /  {jugador.id}", int(21 * S), int(950 * S))
+            G.pegar_centro(img, G.sprite_texto(etiqueta, int(21 * S), (172, 223, 248)), cx, y0 + int(91 * S))
+        if self.filas_historial:
             columnas = (47, 345, 554, 697, 841, 942)
             encabezados = ("Nombre", "Fecha y hora", "Categoría", "Velocidad", "Puntos", "Aciertos")
-            inicio = len(self.historial.partidas) - self.pagina_historial * FILAS_HISTORIAL
-            filas = reversed(self.historial.partidas[max(0, inicio - FILAS_HISTORIAL):inicio])
+            inicio = len(self.filas_historial) - self.pagina_historial * FILAS_HISTORIAL
+            filas = reversed(self.filas_historial[max(0, inicio - FILAS_HISTORIAL):inicio])
             for x, texto in zip(columnas, encabezados):
                 sprite = G.sprite_texto(texto, int(18 * S), (172, 223, 248))
                 G.pegar_izq(img, sprite, x0 + int(x * S), y0 + int(118 * S))
@@ -972,7 +1023,8 @@ class Juego:
                 for x, texto in zip(columnas, campos):
                     G.pegar_izq(img, G.sprite_texto(texto, int(21 * S)), x0 + int(x * S), y + int(20 * S))
         else:
-            G.pegar_centro(img, G.sprite_texto("Aquí aparecerá tu primera partida", int(28 * S)), cx, cy)
+            aviso = "Este jugador todavía no tiene partidas" if self.jugador_historial else "Aquí aparecerá tu primera partida"
+            G.pegar_centro(img, G.sprite_texto(aviso, int(28 * S)), cx, cy)
         if self.historial.error:
             G.pegar_centro(img, G.sprite_texto(self.historial.error, int(18 * S), G.DORADO), cx, y0 + int(478 * S))
         pagina = f"Página {self.pagina_historial + 1} de {self.paginas_historial()}"
@@ -1058,7 +1110,8 @@ def main():
 
     print("Preparando gráficos...")
     archivo_historial = Path(__file__).resolve().with_name("historial_puntuaciones.jsonl")
-    juego = Juego(w, h, args.tiempo, args.globos, Sonido(not args.sin_sonido), archivo_historial)
+    archivo_jugadores = archivo_historial.with_name("jugadores.sqlite3")
+    juego = Juego(w, h, args.tiempo, args.globos, Sonido(not args.sin_sonido), archivo_historial, archivo_jugadores)
 
     cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(VENTANA, w, h)

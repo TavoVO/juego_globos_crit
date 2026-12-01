@@ -14,6 +14,7 @@ class Puntuacion:
     puntos: int
     aciertos: int
     nombre: str = SIN_NOMBRE
+    jugador_id: str | None = None
 
 
 class Historial:
