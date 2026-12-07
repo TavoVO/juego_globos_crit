@@ -19,6 +19,14 @@ spec.loader.exec_module(globos)
 
 
 class ArranqueTests(unittest.TestCase):
+    def test_el_archivo_abre_la_edicion_web_con_python_sin_dependencias_instaladas(self):
+        script = Path(__file__).with_name("04_juego_globos.py").resolve()
+        resultado = subprocess.run([sys.executable, "-S", str(script), "--help"],
+                                   capture_output=True, text=True, timeout=10)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertIn("--sin-abrir", resultado.stdout)
+        self.assertIn("--escritorio", resultado.stdout)
+
     def test_rutas_con_acentos_no_generan_bucle_de_reinicio(self):
         script = Path(__file__).with_name("04_juego_globos.py").resolve()
         python_local = script.parent / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -30,7 +38,7 @@ class ArranqueTests(unittest.TestCase):
             if not Path(ejecutable).exists() or not Path(archivo).exists():
                 continue
             with self.subTest(python=forma_python, script=forma_script):
-                resultado = subprocess.run([ejecutable, archivo, "--help"],
+                resultado = subprocess.run([ejecutable, archivo, "--escritorio", "--help"],
                                            capture_output=True, text=True, timeout=10)
                 self.assertEqual(resultado.returncode, 0, resultado.stderr)
                 self.assertIn("usage:", resultado.stdout)

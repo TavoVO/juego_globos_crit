@@ -6,4 +6,4 @@ if [ ! -x .venv/bin/python ]; then
   echo "Primero corre:  bash instalar.command"
   exit 1
 fi
-.venv/bin/python -u 04_juego_globos.py "$@" 2>&1 | tee juego_log.txt
+.venv/bin/python -u 04_juego_globos.py --escritorio "$@" 2>&1 | tee juego_log.txt

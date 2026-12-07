@@ -1,8 +1,11 @@
 """
 PASO 4 - JUEGO: Atrapa globos y llévalos a la mano del globero.
 
-Cómo se juega
--------------
+Ejecutar: python 04_juego_globos.py abre el juego actualizado en el navegador.
+Para abrir la edición original descrita abajo, usa --escritorio.
+
+Cómo se juega en la edición de escritorio
+-----------------------------------------
 1. En el menú, pon el dedo sobre una tarjeta (Colores, Formas o Letras)
    hasta que se llene la barra. Elige cuántas opciones quieres usar para iniciar
    la cuenta regresiva 3, 2, 1.
@@ -15,7 +18,6 @@ Cómo se juega
 En el menú puedes elegir la velocidad y ver la cámara como fondo o en un
 recuadro. El historial guarda las partidas terminadas en esta computadora.
 
-Ejecutar:  python 04_juego_globos.py
 Opciones:  --tiempo 90   --globos 4   --control mano|cuerpo   --sin-sonido
 Teclas:    1/2/3 = elegir modo y cantidad   ESPACIO = continuar   M = menú   R = reiniciar
            P/ESPACIO = pausar/continuar   T = terminar partida
@@ -32,9 +34,16 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-# Permite ejecutar este archivo directamente con el Python elegido en VS Code.
-# Las dependencias ya están instaladas en el entorno local del proyecto.
 if __name__ == "__main__":
+    opciones_web = {"--sin-abrir", "--help", "-h"}
+    if all(opcion in opciones_web for opcion in sys.argv[1:]):
+        from iniciar_web import main as abrir_juego_web
+
+        raise SystemExit(abrir_juego_web(
+            epilog="Para usar la edición original de escritorio, agrega --escritorio."
+        ))
+
+    # Las opciones de la edición de escritorio siguen usando el entorno local.
     entorno = Path(__file__).resolve().parent / ".venv"
     python_local = entorno / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     # macOS admite distintas representaciones Unicode de la misma ruta.
@@ -42,6 +51,8 @@ if __name__ == "__main__":
     if python_local.is_file() and not os.path.samefile(sys.prefix, entorno):
         print("Usando el entorno del juego (.venv)...", flush=True)
         os.execv(str(python_local), [str(python_local), str(Path(__file__).resolve()), *sys.argv[1:]])
+    if "--escritorio" in sys.argv[1:]:
+        sys.argv.remove("--escritorio")
 
 import cv2
 import mediapipe as mp

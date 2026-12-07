@@ -86,8 +86,8 @@ def preparar_directorio(raiz):
     return preparado
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(*, epilog=None):
+    parser = argparse.ArgumentParser(description=__doc__, epilog=epilog)
     parser.add_argument("--sin-abrir", action="store_true", help="no abrir el navegador automáticamente")
     opciones = parser.parse_args()
     try:

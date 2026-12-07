@@ -6,7 +6,8 @@ En la edición web, usa **Pacientes** para crear una ficha con un ID manual, nom
 
 ### Iniciar el juego
 
-- **Para jugar en Windows:** en GitHub selecciona **Code → Download ZIP**, extrae todos los archivos y abre **Iniciar-Atrapa-Globos.bat**. Solo necesitas Python 3 y una cámara. La primera vez se descargan los archivos del detector de manos. Si el navegador no abre solo, entra a **http://localhost:5173/**. Mantén abierta la ventana del servidor mientras juegas.
+- **Para jugar desde VS Code:** en GitHub selecciona **Code → Download ZIP** y extrae todos los archivos. Abre la carpeta extraída en VS Code, entra a **04_juego_globos.py** y pulsa **▶ Ejecutar archivo de Python**. Solo necesitas Python 3 y una cámara. La primera vez se descargan los archivos del detector de manos. Cuando abra el navegador, concede permiso a la cámara y deja abierta la terminal de VS Code mientras juegas.
+- **Desde una terminal:** ejecuta `python 04_juego_globos.py`. También puedes abrir **Iniciar-Atrapa-Globos.bat** en Windows. Si el navegador tarda en abrir, entra a **http://localhost:5173/** después de que aparezca esa dirección en la terminal.
 - **Desde el código:** con Node.js 22.12 o superior, ejecuta `npm ci` y `npm run dev` desde esta carpeta. Abre **http://localhost:5173/**. Para preparar archivos estáticos, usa `npm run build`. Para abrir esa compilación, puedes ejecutar `python iniciar_web.py`.
 - **En otro alojamiento:** sirve el contenido de `dist/` por HTTPS. El juego necesita permiso de cámara. Después de la primera descarga, el juego puede abrirse en localhost sin conexión. Para las instrucciones habladas, activa una voz local en español en el sistema.
 
@@ -31,7 +32,7 @@ Proyecto con **OpenCV** (cámara e imágenes) y **MediaPipe** (detección de man
 | `01_camara_texto.py` | Abre la cámara y despliega texto (título, fecha, FPS). |
 | `02_dedo_mano.py` | Detecta el dedo índice y permite **pintar en el aire**; cuenta dedos levantados; elegir color con el dedo. |
 | `03_piernas.py` | Detecta las piernas, mide el ángulo de rodillas y cuenta **levantamientos de rodilla** pidiendo DERECHA/IZQUIERDA. |
-| `04_juego_globos.py` | **El juego**: atrapar globos cerrando una pinza con pulgar e índice y entregarlos al globero según color, forma o letra. |
+| `04_juego_globos.py` | Abre el juego actualizado en el navegador. Con `--escritorio` inicia la edición original. |
 | `graficos.py` | Gráficos del juego (globos con sombreado 3D, globero, burbuja, menú, tipografía con acentos). |
 | `utilidades.py` | Funciones compartidas (cámara, modelos, dibujo). |
 
@@ -70,13 +71,13 @@ En la terminal **PowerShell** de VS Code, desde la carpeta del proyecto y con la
 
 Para explicar el código del juego, abre [`04_juego_globos.py`](04_juego_globos.py). Ahí se importan `cv2` y `mediapipe as mp`, y se crean los detectores `mp.tasks.vision.HandLandmarker` y, en modo cuerpo, `mp.tasks.vision.PoseLandmarker`.
 
-En **VS Code**, abre `04_juego_globos.py` y pulsa **▶ Ejecutar archivo de Python**. El archivo usa automáticamente el entorno `.venv` del proyecto si lo ejecutas con otro Python; no necesitas activar el entorno ni usar `jugar.command`. Si es la primera vez desde VS Code, acepta su solicitud de acceso a la cámara.
+Para abrir la edición de escritorio, ejecuta `python 04_juego_globos.py --escritorio` en la terminal de VS Code. El archivo usa automáticamente el entorno `.venv` del proyecto si ya está instalado. Si es la primera vez, concede acceso a la cámara.
 
 ```bash
 python 01_camara_texto.py
 python 02_dedo_mano.py
 python 03_piernas.py
-python 04_juego_globos.py                  # abre el menú: elige Colores, Formas o Letras con el dedo
+python 04_juego_globos.py --escritorio     # abre el menú clásico
 python 04_juego_globos.py --control cuerpo # mueve con las muñecas; exige pinza de la mano correspondiente
 python 04_juego_globos.py --tiempo 60 --globos 4
 python 04_juego_globos.py --sin-sonido
