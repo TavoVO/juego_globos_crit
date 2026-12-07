@@ -1,5 +1,27 @@
 # Atrapa globos – visión por computadora para el CRIT
 
+## Versión para navegador
+
+En la edición web, usa **Pacientes** para crear una ficha con un ID manual, nombre y diagnóstico opcional. Después, en **Preparar partida**, ajusta el gesto, la categoría, la cantidad, la velocidad, la meta, la posición del globero, el fondo y el audio. Puedes probar con ratón o teclado en **Modo práctica**. Las prácticas no se guardan como sesiones de paciente.
+
+### Iniciar el juego
+
+- **Para jugar en Windows:** en GitHub selecciona **Code → Download ZIP**, extrae todos los archivos y abre **Iniciar-Atrapa-Globos.bat**. Solo necesitas Python 3 y una cámara. La primera vez se descargan los archivos del detector de manos. Si el navegador no abre solo, entra a **http://localhost:5173/**. Mantén abierta la ventana del servidor mientras juegas.
+- **Desde el código:** con Node.js 22.12 o superior, ejecuta `npm ci` y `npm run dev` desde esta carpeta. Abre **http://localhost:5173/**. Para preparar archivos estáticos, usa `npm run build`. Para abrir esa compilación, puedes ejecutar `python iniciar_web.py`.
+- **En otro alojamiento:** sirve el contenido de `dist/` por HTTPS. El juego necesita permiso de cámara. Después de la primera descarga, el juego puede abrirse en localhost sin conexión. Para las instrucciones habladas, activa una voz local en español en el sistema.
+
+### Métricas e historial
+
+- **Reacción:** segundos desde que aparece el pedido en pantalla hasta que se entrega el globo. Incluye las entregas correctas e incorrectas, excluye las pausas y se reinicia con cada pedido. El promedio usa todas las entregas registradas.
+- **Avance:** parte de la meta de tiempo o de aciertos que se completó. **Efectividad:** aciertos divididos entre el total de entregas. Una sesión sin entregas muestra la efectividad y el promedio como datos sin medición.
+- En **Historial**, filtra por paciente para ver sus sesiones, abre **Detalle** para consultar las entregas y elige **Exportar paciente a CSV** para abrir el archivo en Excel. Si Excel muestra todo en una columna, usa **Datos → Desde texto/CSV** con UTF-8 y coma como separador.
+- Las fichas, diagnósticos y sesiones quedan en el almacenamiento de ese navegador. Usa el mismo navegador, perfil y URL para consultarlos. Exporta los registros que necesites conservar antes de borrar los datos del navegador. Usa fichas ficticias en las demostraciones.
+- Para traer los datos de la versión de escritorio, cierra el juego de Python y ejecuta `python web/exportar_escritorio.py`. En la edición web, abre **Historial → Importar del juego de escritorio** y elige `atrapa-globos-datos-escritorio.json`. Los registros anteriores conservan sus IDs, puntos y aciertos. Las métricas que la edición anterior no registró quedan vacías.
+
+Pruebas de la edición web: `npm test`. Si cambias la interfaz o el código web, ejecuta `npm run paquete:github` y guarda también los cambios a `web/paquete-github.zip` para actualizar la edición de **Download ZIP**.
+
+## Versión original en Python
+
 Proyecto con **OpenCV** (cámara e imágenes) y **MediaPipe** (detección de manos y cuerpo) que avanza por pasos hasta llegar a un juego de rehabilitación: atrapar globos y llevárselos al globero.
 
 **[Guía para presentar el proyecto (PDF)](output/pdf/guia-atrapa-globos.pdf)**. Explica por qué se eligió MediaPipe, cómo se reconoce la pinza y cómo mostrar las cuatro demos en clase desde Windows. Los números de línea y los umbrales de sus ejemplos corresponden a una versión anterior del juego. Las opciones actuales se describen abajo.

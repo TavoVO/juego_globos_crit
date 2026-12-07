@@ -8,3 +8,9 @@ juego_log.txt
 modelos/*.task
 historial_puntuaciones.jsonl
 jugadores.sqlite3*
+node_modules/
+dist/
+web/public/vision/
+.atrapa-web-cache/
+atrapa-globos-datos*.json
+atrapa-globos-paciente-*.csv

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Juego de globos con cámara, sesiones configurables e historial local para el proyecto CRIT.">
+  <title>Atrapa Globos · CRIT</title>
+</head>
+<body>
+  <header class="barra">
+    <div class="marca"><span class="marca-globo" aria-hidden="true"></span><span>Atrapa Globos <small>Proyecto CRIT</small></span></div>
+    <nav id="navegacion" aria-label="Secciones del juego">
+      <button class="pestana activa" data-pagina="configuracion" aria-current="page">Preparar partida</button>
+      <button class="pestana" data-pagina="pacientes">Pacientes</button>
+      <button class="pestana" data-pagina="historial">Historial</button>
+    </nav>
+  </header>
+
+  <main class="principal">
+    <p id="aviso-general" class="aviso" role="status" hidden></p>
+
+    <section id="configuracion" aria-labelledby="titulo-config">
+      <header class="introduccion">
+        <div>
+          <h1 id="titulo-config">Prepara una partida</h1>
+          <p>Elige un reto, ajusta el gesto y atrapa los globos que te pide el globero.</p>
+        </div>
+        <span class="etiqueta" id="estado-camara">Cámara sin activar</span>
+      </header>
+      <div class="config-grid">
+        <aside class="previa" aria-label="Vista previa del juego">
+          <div id="fondo-previo" class="fondo-previo">
+            <img id="globero-previo" class="globero-previo" alt="">
+            <div class="globos-previos" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="etiqueta" id="nombre-fondo">Parque</span>
+          </div>
+          <div class="previa-texto">
+            <h2>El reto del globero</h2>
+            <p>Apunta al globo, haz tu gesto para agarrarlo y llévalo hasta el aro del globero.</p>
+            <p id="ensayo" hidden>Con el ratón o la pantalla táctil, presiona y arrastra. Con el teclado, usa las flechas y la barra espaciadora. La práctica no guarda resultados.</p>
+          </div>
+        </aside>
+        <form id="ajustes" class="panel">
+          <fieldset>
+            <legend>Sesión</legend>
+            <div class="campos">
+              <label>Paciente<select id="paciente-juego" name="paciente"><option value="">Sin paciente</option></select></label>
+              <label>Categoría<select name="categoria">
+                <option value="colores">Colores</option><option value="formas">Formas</option><option value="letras">Letras</option>
+              </select></label>
+              <label>Cantidad<select name="cantidad"><option value="1">1 opción</option><option value="2" selected>2 opciones</option><option value="3">3 opciones</option></select></label>
+              <label>Velocidad<select name="velocidad">
+                <option value="0">1 · Muy lenta</option><option value="1" selected>2 · Lenta</option><option value="2">3 · Normal</option>
+                <option value="3">4 · Rápida</option><option value="4">5 · Muy rápida</option>
+              </select></label>
+              <label>Termina por<select name="objetivo"><option value="tiempo">Tiempo</option><option value="aciertos">Aciertos</option></select></label>
+              <div id="duracion-objetivo" class="intervalo">
+                <label>Minutos<input name="minutos" type="number" min="0" max="60" value="1" required></label>
+                <label>Segundos<input name="segundos" type="number" min="0" max="59" value="30" required></label>
+              </div>
+              <label id="aciertos-objetivo" hidden>Meta de aciertos<input name="aciertos" type="number" min="1" max="500" value="5" required disabled></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Control y pantalla</legend>
+            <div class="campos">
+              <label>Control<select name="control"><option value="camara">Cámara y gesto</option><option value="practica">Práctica con ratón o teclado</option></select></label>
+              <label>Gesto de la mano<select name="gesto" id="ajuste-gesto"></select></label>
+              <label>Posición del globero<select name="posicion">
+                <option value="superior-izquierda">Arriba a la izquierda</option><option value="superior-centro">Arriba al centro</option><option value="superior-derecha">Arriba a la derecha</option>
+                <option value="media-izquierda">En medio, a la izquierda</option><option value="media-centro">Centro</option><option value="media-derecha">En medio, a la derecha</option>
+                <option value="inferior-izquierda">Abajo a la izquierda</option><option value="inferior-centro">Abajo al centro</option><option value="inferior-derecha" selected>Abajo a la derecha</option>
+              </select></label>
+              <label>Fondo<select name="fondo">
+                <option value="parque">Parque</option><option value="contraste">Alto contraste</option><option value="calma">Azul liso</option>
+                <option value="camara">Cámara a pantalla completa</option><option value="propio">Imagen propia</option>
+              </select></label>
+              <label id="fondo-propio" class="todo" hidden>Imagen local <input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Audio</legend>
+            <div class="audio-campos">
+              <label class="check"><input type="checkbox" name="voz" checked> Instrucciones y porras por voz</label>
+              <label class="check"><input type="checkbox" name="silencio"> Silenciar todo</label>
+              <label class="todo">Volumen de ambiente <output id="texto-volumen">20 %</output>
+                <input type="range" name="volumen" min="0" max="100" value="20">
+              </label>
+            </div>
+          </fieldset>
+          <p id="voz-estado" class="ayuda" hidden></p>
+          <button id="preparar" class="boton primario ancho" type="submit">Ver instrucciones y jugar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="pacientes" aria-labelledby="titulo-pacientes" hidden>
+      <header class="introduccion"><div><h1 id="titulo-pacientes">Pacientes</h1><p>Crea fichas y elige a quién vincular una partida.</p></div></header>
+      <div class="admin-grid">
+        <form id="form-paciente" class="panel">
+          <h2 id="titulo-paciente">Nuevo paciente</h2>
+          <label>ID del paciente<input name="id" maxlength="36" required placeholder="Ejemplo: CRIT-014"></label>
+          <label>Nombre<input name="nombre" maxlength="80" required autocomplete="off"></label>
+          <label>Diagnóstico <span class="ayuda">(opcional)</span><textarea name="diagnostico" maxlength="160" rows="3"></textarea></label>
+          <div class="acciones"><button class="boton primario" type="submit">Guardar ficha</button><button id="cancelar-edicion" class="boton" type="button" hidden>Cancelar</button></div>
+        </form>
+        <div class="panel lista-panel">
+          <h2>Fichas registradas</h2>
+          <ul id="lista-pacientes" class="lista-pacientes"></ul>
+          <p class="ayuda">Las fichas quedan guardadas en este navegador.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="historial" aria-labelledby="titulo-historial" hidden>
+      <header class="introduccion"><div><h1 id="titulo-historial">Historial de sesiones</h1><p>Consulta el avance y las entregas de cada sesión.</p></div></header>
+      <div class="panel">
+        <div class="filtros">
+          <label>Paciente<select id="filtro-paciente"></select></label>
+          <button id="exportar" class="boton primario" disabled>Exportar paciente a CSV</button>
+          <label class="subir">Importar del juego de escritorio<input id="importar" type="file" accept=".json,application/json"></label>
+        </div>
+        <h2>Estadísticas generales</h2>
+        <dl id="estadisticas" class="estadisticas"></dl>
+        <div class="tabla-scroll" tabindex="0" aria-label="Tabla de sesiones">
+          <table>
+            <thead><tr>
+              <th scope="col">Fecha</th><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Diagnóstico</th>
+              <th scope="col">Avance</th><th scope="col">Efectividad</th><th scope="col">Puntos</th>
+              <th scope="col">Aciertos</th><th scope="col">Errores</th><th scope="col">Duración</th><th scope="col">Reacción promedio</th><th scope="col">Entregas</th>
+            </tr></thead>
+            <tbody id="filas"></tbody>
+          </table>
+        </div>
+        <p class="ayuda">Avance = parte de la meta alcanzada. Efectividad = aciertos entre entregas. La reacción se mide desde el pedido en pantalla hasta la entrega y excluye las pausas. «—» indica un dato sin medición.</p>
+      </div>
+    </section>
+
+    <section id="juego" class="zona-juego" aria-label="Partida de Atrapa Globos" hidden>
+      <div class="hud">
+        <div class="pedido"><span>El globero pide</span><strong id="pedido" aria-live="polite">—</strong></div>
+        <dl class="marcador">
+          <div><dt>Puntos</dt><dd id="puntos">0</dd></div>
+          <div><dt>Aciertos</dt><dd id="aciertos">0</dd></div>
+          <div><dt>Errores</dt><dd id="errores">0</dd></div>
+          <div><dt id="etiqueta-meta">Tiempo</dt><dd id="meta">—</dd></div>
+        </dl>
+        <div class="acciones controles">
+          <button id="repetir" class="boton">Repetir pedido</button><button id="pausa" class="boton">Pausar</button><button id="terminar" class="boton terminar">Terminar</button>
+        </div>
+      </div>
+      <div id="escenario" class="escenario">
+        <video id="camara" class="mini-camara" playsinline muted autoplay></video>
+        <canvas id="lienzo" width="1000" height="562" tabindex="0" aria-label="Área de juego. En práctica usa flechas y barra espaciadora."></canvas>
+        <div id="mensaje-juego" class="mensaje-juego" role="status" hidden></div>
+        <div id="capa-juego" class="capa-juego" hidden><strong id="titulo-capa"></strong></div>
+      </div>
+      <p id="ayuda-juego" class="ayuda"></p>
+    </section>
+  </main>
+
+  <dialog id="tutorial" aria-labelledby="tutorial-titulo">
+    <form method="dialog">
+      <h2 id="tutorial-titulo">Cómo jugar</h2>
+      <ol class="pasos">
+        <li>Mira o escucha qué globo pide el globero.</li>
+        <li id="tutorial-gesto"></li>
+        <li id="tutorial-entrega"></li>
+      </ol>
+      <p id="tutorial-meta" class="tutorial-meta"></p>
+      <p class="ayuda">Puedes pausar o terminar cuando lo necesites.</p>
+      <div class="acciones"><button class="boton" value="volver">Volver</button><button class="boton primario" value="jugar" autofocus>Comenzar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detalle" aria-labelledby="detalle-titulo">
+    <form method="dialog">
+      <h2 id="detalle-titulo">Detalle de sesión</h2>
+      <div id="detalle-body"></div>
+      <button class="boton primario" value="cerrar">Cerrar</button>
+    </form>
+  </dialog>
+
+  <dialog id="resultados" aria-labelledby="resultado-titulo">
+    <div>
+      <h2 id="resultado-titulo">Sesión terminada</h2>
+      <p id="estado-resultado" role="status"></p>
+      <dl id="resumen-resultado" class="estadisticas"></dl>
+      <div class="acciones">
+        <button id="volver" class="boton primario">Preparar otra partida</button>
+        <button id="resultado-historial" class="boton">Ver historial</button>
+        <button id="reintentar" class="boton" hidden>Reintentar guardado</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

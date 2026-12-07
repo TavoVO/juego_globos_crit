@@ -1,0 +1,21 @@
+{
+  "name": "atrapa-globos-crit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "scripts": {
+    "dev": "node web/preparar-modelos.mjs && vite --host localhost --strictPort",
+    "build": "node web/preparar-modelos.mjs && vite build",
+    "paquete:github": "npm run build && node web/paquete-github.mjs",
+    "preview": "vite preview --host localhost --strictPort",
+    "test": "node --test web/test/*.test.js"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.21",
+    "papaparse": "5.5.3"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}
